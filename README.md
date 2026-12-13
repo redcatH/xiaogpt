@@ -7,6 +7,14 @@
 
 Play ChatGPT and other LLM with Xiaomi AI Speaker
 
+> [!NOTE]
+> 本仓库是 [yihong0618/xiaogpt](https://github.com/yihong0618/xiaogpt) 的 fork，在上游基础上多了两处小改动：
+>
+> - 新增配置项 `inject_date`：在 prompt 前自动加上今天的日期，模型才知道“今天”是哪天。
+> - 持续对话模式下，唤醒指令发送失败不再导致整个服务退出。
+>
+> 镜像发布在 `ghcr.io/redcath/xiaogpt`（`latest` 对应本仓库的 `main`），用法与上游镜像相同。
+
 ![image](https://user-images.githubusercontent.com/15976103/220028375-c193a859-48a1-4270-95b6-ef540e54a621.png)
 ![image](https://user-images.githubusercontent.com/15976103/226802344-9c71f543-b73c-4a47-8703-4c200c434dec.png)
 
@@ -139,6 +147,7 @@ gpt_options:
 | api_format            | 对话接口格式：`chat`、`responses`、`messages`，OpenAI 兼容服务用 `chat` | provider 默认格式                                |
 | gpt_options           | 模型调用参数字典，如 `temperature`、`top_p`、`max_tokens`               | `{}`                                             |
 | prompt                | 自定义 prompt，作为 system 消息发送                                     | `以下请用 300 字以内回答，请只回答文字不要带链接` |
+| inject_date           | 在 prompt 前自动加上今天的日期（`今天是X年X月X日，星期X`），让模型知道“今天” | `false`                                          |
 | keyword               | 自定义请求词列表                                                        | `["帮我", "请"]`                                 |
 | change_prompt_keyword | 更改提示词触发列表                                                      | `["更改提示词"]`                                 |
 | start_conversation    | 开始持续对话关键词                                                      | `开始持续对话`                                   |
