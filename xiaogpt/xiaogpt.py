@@ -405,11 +405,20 @@ class MiGPT:
             await self.mina_service.player_pause(self.device_id)
 
     async def wakeup_xiaoai(self):
-        return await miio_command(
-            self.miio_service,
-            self.config.mi_did,
-            f"{self.config.wakeup_command} {WAKEUP_KEYWORD} 0",
-        )
+        # A rejected wake-up command (e.g. Xiaomi's MIOT API answering
+        # "client withdraw") must not take the whole service down: the user can
+        # say the wake word instead, and conversation mode stays active.
+        try:
+            return await miio_command(
+                self.miio_service,
+                self.config.mi_did,
+                f"{self.config.wakeup_command} {WAKEUP_KEYWORD} 0",
+            )
+        except Exception as e:
+            self.log.warning(
+                "Wakeup command failed, say the wake word yourself: %s", str(e)[:200]
+            )
+            return None
 
     async def run_forever(self):
         await self.init_all_data()
