@@ -31,6 +31,8 @@ api_key: ""
 #api_format: chat
 # 自定义 prompt
 prompt: "请用300字以内回答"
+# 在 prompt 最前面自动加上「今天是X年X月X日，星期X」，让模型知道今天的日期（prompt 里写了生日时有用）
+inject_date: false
 # 触发词列表
 keyword:
     - "请"

@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import socket
+from datetime import datetime
 from http.cookies import SimpleCookie
 from typing import TYPE_CHECKING, AsyncIterator
 from urllib.parse import urlparse
@@ -17,6 +18,17 @@ def parse_cookie_string(cookie_string: str) -> dict[str, str]:
     cookie = SimpleCookie()
     cookie.load(cookie_string)
     return {k: m.value for k, m in cookie.items()}
+
+
+_WEEKDAYS = "一二三四五六日"
+
+
+def today_stamp() -> str:
+    """A sentence stating today's date, e.g. ``今天是2026年12月13日，星期日。``"""
+    now = datetime.now()
+    return (
+        f"今天是{now.year}年{now.month}月{now.day}日，星期{_WEEKDAYS[now.weekday()]}。"
+    )
 
 
 _no_elapse_chars = re.compile(r"([「」『』《》“”'\"()（）]|(?<!-)-(?!-))", re.UNICODE)

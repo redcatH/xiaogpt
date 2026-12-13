@@ -9,7 +9,7 @@ from rich import print
 
 import xiaogpt.providers  # noqa: F401  register extra providers
 from xiaogpt.config import Config
-from xiaogpt.utils import split_sentences
+from xiaogpt.utils import split_sentences, today_stamp
 
 # Keep the latest 5 rounds of conversation
 MAX_HISTORY_MESSAGES = 10
@@ -37,8 +37,11 @@ class Chatbot:
 
     def _messages(self, query: str) -> list[republic.Message]:
         messages = list(self.history)
-        if self.config.prompt:
-            messages.insert(0, republic.system(self.config.prompt))
+        prompt = self.config.prompt
+        if self.config.inject_date:
+            prompt = f"{today_stamp()}{prompt}"
+        if prompt:
+            messages.insert(0, republic.system(prompt))
         messages.append(republic.user(query))
         return messages
 
