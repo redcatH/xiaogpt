@@ -73,6 +73,8 @@ class Config:
     keyword: Iterable[str] = KEY_WORD
     change_prompt_keyword: Iterable[str] = CHANGE_PROMPT_KEY_WORD
     prompt: str = PROMPT
+    # Prepend today's date to the prompt so the model knows what "today" is
+    inject_date: bool = False
     mute_xiaoai: bool = False
     cookie: str = ""
     use_command: bool = False
