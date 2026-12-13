@@ -87,6 +87,23 @@ class Config:
     ] = "mi"
     tts_options: dict[str, Any] = field(default_factory=dict)
     gpt_options: dict[str, Any] = field(default_factory=dict)
+    # Web search mode: utterances containing one of these words are answered with the
+    # model's built-in search. Empty means the mode is off.
+    search_keyword: Iterable[str] = ()
+    # Raw `tools` payload that switches the search on (Zhipu's built-in web_search)
+    search_tools: list[dict[str, Any]] = field(
+        default_factory=lambda: [{"type": "web_search", "web_search": {"enable": True}}]
+    )
+    # Said on the speaker before the search starts
+    search_notice: str = "稍等，我查一下"
+    # Appended to the prompt for the searched turn only
+    search_prompt: str = (
+        "这一次可以联网搜索。请根据搜索到的最新信息回答，用口语把要点讲清楚，"
+        "不要念标题、编号、链接和网址，也不要说“根据搜索结果”之类的话。"
+    )
+    # Seconds to wait for the first sentence of a searched answer
+    search_timeout: float = 30.0
+    search_timeout_reply: str = "没有查到呢，等一会儿再试试吧"
 
     def __post_init__(self) -> None:
         if self.proxy:

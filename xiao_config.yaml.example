@@ -50,6 +50,24 @@ stream: true
 #   temperature: 0.9
 gpt_options: {}
 
+# ===== 可选：联网搜索模式 =====
+# 话里含有以下任何一个词，就带联网搜索去问模型：音箱先说 search_notice，等模型查完再回答。
+# 留空（不配置）即关闭。话里不带这些词时和平常一样，不联网。
+# search_keyword:
+#     - "帮我查"
+#     - "查一下"
+#     - "搜一下"
+# 开始搜索前，音箱先说的话
+# search_notice: "稍等，我查一下"
+# 等待第一句回答的秒数，超时就说 search_timeout_reply
+# search_timeout: 30
+# search_timeout_reply: "没有查到呢，等一会儿再试试吧"
+# 开启联网搜索的 tools 参数。默认是智谱内置的联网搜索，换别的服务商时按其文档填写
+# search_tools:
+#     - type: web_search
+#       web_search:
+#           enable: true
+
 # ----- 火山引擎（volc TTS 使用）-----
 # 火山引擎的 access key 和 secret key，参考 https://console.volcengine.com/iam/keymanage/
 volc_access_key: ""

@@ -8,10 +8,11 @@
 Play ChatGPT and other LLM with Xiaomi AI Speaker
 
 > [!NOTE]
-> 本仓库是 [yihong0618/xiaogpt](https://github.com/yihong0618/xiaogpt) 的 fork，在上游基础上多了两处小改动：
+> 本仓库是 [yihong0618/xiaogpt](https://github.com/yihong0618/xiaogpt) 的 fork，在上游基础上多了三处小改动：
 >
 > - 新增配置项 `inject_date`：在 prompt 前自动加上今天的日期，模型才知道“今天”是哪天。
 > - 持续对话模式下，唤醒指令发送失败不再导致整个服务退出。
+> - 新增可选的联网搜索模式（默认关闭）：话里带有「帮我查」等触发词（`search_keyword`）时，音箱先说「稍等」，再联网搜索并回答。
 >
 > 镜像发布在 `ghcr.io/redcath/xiaogpt`（`latest` 对应本仓库的 `main`），用法与上游镜像相同。
 
@@ -146,6 +147,12 @@ gpt_options:
 | api_base              | 替换默认的 API 地址，例如 `https://xxxx/v1`                             |                                                  |
 | api_format            | 对话接口格式：`chat`、`responses`、`messages`，OpenAI 兼容服务用 `chat` | provider 默认格式                                |
 | gpt_options           | 模型调用参数字典，如 `temperature`、`top_p`、`max_tokens`               | `{}`                                             |
+| search_keyword        | 联网搜索触发词：话里含有其中任何一个，就带联网搜索去问模型；留空则关闭    | 空                                               |
+| search_notice         | 联网搜索开始前，音箱先说的话                                             | `稍等，我查一下`                                 |
+| search_prompt         | 联网搜索那一轮追加到 prompt 末尾的要求，见 `xiao_config.yaml.example`      | 要求口语化、不念标题和链接                       |
+| search_timeout        | 联网搜索等待第一句回答的秒数，超时改说 `search_timeout_reply`             | `30`                                             |
+| search_timeout_reply  | 联网搜索超时或没有结果时说的话                                           | `没有查到呢，等一会儿再试试吧`                  |
+| search_tools          | 开启联网搜索的 `tools` 参数，默认是智谱内置的联网搜索                     | `[{"type": "web_search", "web_search": {"enable": true}}]` |
 | prompt                | 自定义 prompt，作为 system 消息发送                                     | `以下请用 300 字以内回答，请只回答文字不要带链接` |
 | inject_date           | 在 prompt 前自动加上今天的日期（`今天是X年X月X日，星期X`），让模型知道“今天” | `false`                                          |
 | keyword               | 自定义请求词列表                                                        | `["帮我", "请"]`                                 |

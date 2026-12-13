@@ -35,11 +35,13 @@ class Chatbot:
             http_client=self._http_client,
         )
 
-    def _messages(self, query: str) -> list[republic.Message]:
+    def _messages(self, query: str, instructions: str = "") -> list[republic.Message]:
         messages = list(self.history)
         prompt = self.config.prompt
         if self.config.inject_date:
             prompt = f"{today_stamp()}{prompt}"
+        if instructions:
+            prompt = f"{prompt}{instructions}"
         if prompt:
             messages.insert(0, republic.system(prompt))
         messages.append(republic.user(query))
@@ -49,14 +51,18 @@ class Chatbot:
         self.history.extend([republic.user(query), answer])
         del self.history[:-MAX_HISTORY_MESSAGES]
 
-    async def ask(self, query: str, **options: Any) -> str:
-        response = await self.model.chat(self._messages(query), **options)
+    async def ask(self, query: str, *, instructions: str = "", **options: Any) -> str:
+        response = await self.model.chat(self._messages(query, instructions), **options)
         self._add_history(query, response.message)
         print(response.text)
         return response.text
 
-    async def ask_stream(self, query: str, **options: Any) -> AsyncIterator[str]:
-        async with self.model.stream(self._messages(query), **options) as stream:
+    async def ask_stream(
+        self, query: str, *, instructions: str = "", **options: Any
+    ) -> AsyncIterator[str]:
+        async with self.model.stream(
+            self._messages(query, instructions), **options
+        ) as stream:
 
             async def text_gen() -> AsyncIterator[str]:
                 async for event in stream:
