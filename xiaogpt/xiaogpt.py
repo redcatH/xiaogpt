@@ -256,6 +256,9 @@ class MiGPT:
             or query.lower().startswith(tuple(w.lower() for w in self.config.keyword))
         )
 
+    def need_search(self, query: str) -> bool:
+        return any(word in query for word in self.config.search_keyword)
+
     def need_change_prompt(self, record):
         query = record.get("query", "")
         return query.startswith(tuple(self.config.change_prompt_keyword))
@@ -354,33 +357,64 @@ class MiGPT:
         message = message.replace("*", "")
         return message
 
-    async def ask_gpt(self, query: str) -> AsyncIterator[str]:
+    async def ask_gpt(self, query: str, use_search: bool = False) -> AsyncIterator[str]:
+        options = dict(self.config.gpt_options)
+        instructions = ""
+        # Only the first sentence of a searched answer has a deadline; once the model
+        # has started to talk there is no reason to cut it off.
+        timeout = self.config.search_timeout if use_search else None
+        if use_search:
+            # Republic merges `extra_body` into the request body last, which is how a
+            # provider-specific tool such as Zhipu's built-in web_search is passed on.
+            options["extra_body"] = {
+                **options.get("extra_body", {}),
+                "tools": list(self.config.search_tools),
+            }
+            instructions = self.config.search_prompt
+
+        def no_answer() -> str:
+            print(f"{self.chatbot.name} 没有给出回答")
+            return self.config.search_timeout_reply
+
         if not self.config.stream:
-            answer = await self.chatbot.ask(query, **self.config.gpt_options)
+            try:
+                answer = await asyncio.wait_for(
+                    self.chatbot.ask(query, instructions=instructions, **options),
+                    timeout,
+                )
+            except asyncio.TimeoutError:
+                answer = ""
             message = self._normalize(answer) if answer else ""
+            if not message and use_search:
+                message = no_answer()
             yield message
             return
 
         async def collect_stream(queue):
             async for message in self.chatbot.ask_stream(
-                query, **self.config.gpt_options
+                query, instructions=instructions, **options
             ):
                 await queue.put(message)
 
         def done_callback(future):
             queue.put_nowait(EOF)
-            if future.exception():
+            if not future.cancelled() and future.exception():
                 self.log.error(future.exception())
 
         self.polling_event.set()
         queue = asyncio.Queue()
         is_eof = False
+        answered = False
         task = asyncio.create_task(collect_stream(queue))
         task.add_done_callback(done_callback)
         while True:
             if is_eof or not self.last_record.empty():
                 break
-            message = await queue.get()
+            try:
+                message = await asyncio.wait_for(queue.get(), timeout)
+            except asyncio.TimeoutError:
+                break
+            timeout = None
             if message is EOF:
                 break
             while not queue.empty():
@@ -389,9 +423,14 @@ class MiGPT:
                     break
                 message += next_msg
             if message:
+                answered = True
                 yield self._normalize(message)
         self.polling_event.clear()
         task.cancel()
+        # A searched answer that never arrived (or failed) still gets a spoken reply,
+        # unless the user has moved on to a new question in the meantime.
+        if use_search and not answered and self.last_record.empty():
+            yield no_answer()
 
     async def get_if_xiaoai_is_playing(self):
         playing_info = await self.mina_service.player_get_status(self.device_id)
@@ -459,15 +498,21 @@ class MiGPT:
             # drop key words
             query = re.sub(rf"^({'|'.join(self.config.keyword)})", "", query)
 
+            use_search = self.need_search(query)
+
             print("-" * 20)
-            print("问题：" + query + "？")
+            print("问题：" + query + "？" + ("  [联网搜索]" if use_search else ""))
 
             if self.config.mute_xiaoai:
                 await self.stop_if_xiaoai_is_playing()
             else:
                 # waiting for xiaoai speaker done
                 await asyncio.sleep(8)
-            await self.do_tts(f"正在问{self.chatbot.name}请耐心等待")
+            await self.do_tts(
+                self.config.search_notice
+                if use_search
+                else f"正在问{self.chatbot.name}请耐心等待"
+            )
             try:
                 print(
                     "以下是小爱的回答：",
@@ -477,7 +522,7 @@ class MiGPT:
                 print("小爱没回")
             print(f"以下是 {self.chatbot.name} 的回答：", end="")
             try:
-                await self.speak(self.ask_gpt(query))
+                await self.speak(self.ask_gpt(query, use_search=use_search))
             except Exception as e:
                 print(f"{self.chatbot.name} 回答出错 {str(e)}")
             else:
